@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeLedger — Household Budget</title>
+<meta name="description" content="HomeLedger: a household budget site. Track income, spending by category, budgets and savings goals, all offline in your browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#/overview"><span class="brand-mark">$</span> HomeLedger</a>
+    <nav class="mainnav" aria-label="Sections">
+      <a href="#/overview" data-nav="overview">Overview</a>
+      <a href="#/transactions" data-nav="transactions">Transactions</a>
+      <a href="#/budgets" data-nav="budgets">Budgets</a>
+      <a href="#/goals" data-nav="goals">Savings goals</a>
+      <a href="#/insights" data-nav="insights">Insights</a>
+    </nav>
+    <label class="month-picker">Month
+      <select id="monthSelect" aria-label="Month"></select>
+    </label>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-overview" class="view">
+    <div class="page-head">
+      <div>
+        <h1>November budget at a glance</h1>
+        <p class="lede" id="overviewLede">Your household money, month to date — income, spending, and what is left.</p>
+      </div>
+      <button class="btn primary" id="addTxBtn">+ Add transaction</button>
+    </div>
+    <div class="cards" id="summaryCards"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Spending by category</h2>
+        <div id="donutWrap" class="donut-wrap"></div>
+        <ul id="categoryLegend" class="legend"></ul>
+      </div>
+      <div class="panel">
+        <h2>Budget vs actual</h2>
+        <p class="muted">How each category is tracking against its monthly budget.</p>
+        <div id="budgetBars"></div>
+        <p><a class="link" href="#/budgets">Adjust budgets &rarr;</a></p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Savings goals</h2>
+        <div id="goalPreview"></div>
+        <p><a class="link" href="#/goals">All savings goals &rarr;</a></p>
+      </div>
+      <div class="panel">
+        <h2>Recent transactions</h2>
+        <ul id="recentList" class="tx-list"></ul>
+        <p><a class="link" href="#/transactions">All transactions &rarr;</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-transactions" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Transactions</h1>
+        <p class="lede">Every dollar in and out. Add, edit or delete — changes save in your browser.</p>
+      </div>
+      <button class="btn primary" id="addTxBtn2">+ Add transaction</button>
+    </div>
+    <div class="panel">
+      <form id="txForm" class="tx-form">
+        <input type="hidden" id="txId" value="">
+        <label>Date <input type="date" id="txDate" required></label>
+        <label>Description <input type="text" id="txDesc" maxlength="80" placeholder="e.g. Weekly groceries" required></label>
+        <label>Category
+          <select id="txCategory"></select>
+        </label>
+        <label>Type
+          <select id="txType"><option value="expense">Expense</option><option value="income">Income</option></select>
+        </label>
+        <label>Amount ($) <input type="number" id="txAmount" min="0.01" step="0.01" placeholder="0.00" required></label>
+        <button class="btn primary" type="submit" id="txSubmit">Add transaction</button>
+        <button class="btn ghost" type="button" id="txCancel" hidden>Cancel edit</button>
+      </form>
+      <p class="form-msg" id="txMsg" role="status"></p>
+    </div>
+    <div class="panel">
+      <div class="filter-row">
+        <label>Filter <select id="filterCategory"><option value="">All categories</option></select></label>
+        <label>Type <select id="filterType"><option value="">All</option><option value="income">Income</option><option value="expense">Expenses</option></select></label>
+        <input type="search" id="filterText" placeholder="Search descriptions…" aria-label="Search transactions">
+        <span class="muted" id="txCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="tx-table">
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead>
+          <tbody id="txTableBody"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="txEmpty" hidden>No transactions match this month and filter.</p>
+    </div>
+  </section>
+
+  <section id="view-budgets" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Budgets</h1>
+        <p class="lede">Set a monthly limit per category. Bars turn amber past 80% and red when you go over.</p>
+      </div>
+    </div>
+    <div class="cards" id="budgetSummary"></div>
+    <div class="panel">
+      <h2>Monthly budgets by category</h2>
+      <div id="budgetEditor"></div>
+    </div>
+    <div class="panel">
+      <h2>Where the money went</h2>
+      <div id="categoryTableWrap"></div>
+    </div>
+  </section>
+
+  <section id="view-goals" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Savings goals</h1>
+        <p class="lede">Rainy-day fund, holiday, new sofa — give every saved dollar a job.</p>
+      </div>
+      <button class="btn primary" id="addGoalBtn">+ New goal</button>
+    </div>
+    <div class="cards" id="goalSummary"></div>
+    <div class="grid-2" id="goalGrid"></div>
+    <div class="panel" id="goalFormPanel" hidden>
+      <h2>New savings goal</h2>
+      <form id="goalForm" class="tx-form">
+        <label>Name <input type="text" id="goalName" maxlength="60" placeholder="e.g. Family holiday" required></label>
+        <label>Target ($) <input type="number" id="goalTarget" min="1" step="1" placeholder="2000" required></label>
+        <label>Already saved ($) <input type="number" id="goalSaved" min="0" step="1" value="0"></label>
+        <label>Target date <input type="date" id="goalDate"></label>
+        <button class="btn primary" type="submit">Save goal</button>
+      </form>
+      <p class="form-msg" id="goalMsg" role="status"></p>
+    </div>
+  </section>
+
+  <section id="view-insights" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Insights</h1>
+        <p class="lede">What your spending is actually doing — computed from your own transactions.</p>
+      </div>
+    </div>
+    <div class="cards" id="insightCards"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Daily spending this month</h2>
+        <div id="dailyChart"></div>
+        <p class="muted">Bars show total spending per day. Weekends tend to cost this household more.</p>
+      </div>
+      <div class="panel">
+        <h2>Month by month</h2>
+        <div id="monthlyChart"></div>
+        <p class="muted">Income vs spending for the last three months in your data.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Three things worth knowing</h2>
+      <ol class="tips" id="tipsList"></ol>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p><strong>HomeLedger</strong> — a household budget site. Your data never leaves this browser: it is stored in localStorage on your device.</p>
+    <p><button class="btn ghost small" id="resetBtn">Reset demo data</button>
+    <button class="btn ghost small" id="exportBtn">Download my data (JSON)</button></p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
